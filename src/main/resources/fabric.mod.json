@@ -1,0 +1,38 @@
+{
+	"schemaVersion": 1,
+	"id": "image-display",
+	"version": "${version}",
+	"name": "Image Display",
+	"description": "Display your own images in Minecraft.",
+	"authors": [
+		"ShizukuAqua"
+	],
+	"contact": {
+		"homepage": "https://shizukuaqua.top/",
+		"sources": "https://github.com/zhangnjsd/image-display"
+	},
+	"license": "CC0-1.0",
+	"icon": "assets/image-display/icon.png",
+	"environment": "*",
+	"entrypoints": {
+		"main": [
+			"shizuku.image_display.ImageDisplay"
+		],
+		"client": [
+			"shizuku.image_display.client.ImageDisplayClient"
+		]
+	},
+	"mixins": [
+		"image-display.mixins.json",
+		{
+			"config": "image-display.client.mixins.json",
+			"environment": "client"
+		}
+	],
+	"depends": {
+		"fabricloader": ">=0.20.1",
+		"minecraft": ">=26.3",
+		"java": ">=25",
+		"fabric-api": "*"
+	}
+}
