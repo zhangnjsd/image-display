@@ -1,0 +1,12 @@
+{
+	"required": true,
+	"minVersion": "0.8",
+	"package": "shizuku.image_display.mixin",
+	"compatibilityLevel": "JAVA_25",
+	"mixins": [
+		"DisplayBillboardInvoker"
+	],
+	"injectors": {
+		"defaultRequire": 1
+	}
+}

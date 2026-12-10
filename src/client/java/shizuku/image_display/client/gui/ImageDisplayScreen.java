@@ -15,6 +15,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.Checkbox;
+import net.minecraft.client.gui.components.CycleButton;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.ObjectSelectionList;
 import net.minecraft.client.gui.screens.ConfirmScreen;
@@ -24,6 +25,7 @@ import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.permissions.Permissions;
+import net.minecraft.world.entity.Display;
 import net.minecraft.world.entity.Entity;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
@@ -74,8 +76,8 @@ public class ImageDisplayScreen extends Screen {
 	private @Nullable String pendingUploadId;
 	/** Ticks waited for the server to accept the pending upload. */
 	private int pendingTicks;
-	/** The ids the list was last built from, to tell a real list change from a texture change. */
-	private final List<String> listedIds = new ArrayList<>();
+	/** The pictures the list was last built from, to tell a real list change from a texture change. */
+	private final List<ImageMeta> listedMetas = new ArrayList<>();
 	private int revision = -1;
 
 	private boolean canManage;
@@ -87,6 +89,7 @@ public class ImageDisplayScreen extends Screen {
 	private float imageWidth = 1.0F;
 	private float imageHeight = 1.0F;
 	private float frameRate = ImageDisplayEntity.DEFAULT_FRAME_RATE;
+	private Display.BillboardConstraints billboard = Display.BillboardConstraints.FIXED;
 
 	private @Nullable ImageList list;
 	private @Nullable EditBox widthBox;
@@ -149,6 +152,7 @@ public class ImageDisplayScreen extends Screen {
 				this.emissive = image.isEmissive();
 				this.doubleSided = image.isDoubleSided();
 				this.animated = image.isAnimated();
+				this.billboard = image.getBillboard();
 			}
 		} else if (mode == MODE_ITEM) {
 			LocalPlayer player = client.player;
@@ -213,7 +217,11 @@ public class ImageDisplayScreen extends Screen {
 		this.list = new ImageList(this.minecraft, this.listWidth, this.listHeight, this.listY);
 		this.list.updateSizeAndPosition(this.listWidth, this.listHeight, this.listX, this.listY);
 		this.addRenderableWidget(this.list);
-		this.refreshList();
+
+		// The widget is new and empty, so it is filled no matter what the library did since the
+		// last time: coming back from a prompt re-initialises the screen without any change.
+		this.fillList(Objects.requireNonNull(ClientImageCache.list()));
+		this.revision = ClientImageCache.revision();
 
 		switch (this.mode) {
 			case MODE_ENTITY -> this.initEntityPanel();
@@ -316,6 +324,14 @@ public class ImageDisplayScreen extends Screen {
 		this.frameRateLabelX = frameX;
 		this.frameRateLabelY = y + 6;
 		this.frameRateBox = this.numberBox(frameX + frameLabel, y, boxWidth, "image_display.gui.field.frame_rate");
+		y += 20 + ROW_GAP;
+
+		this.addRenderableWidget(CycleButton.<Display.BillboardConstraints>builder(
+						value -> Component.translatable("image_display.gui.billboard." + value.getSerializedName()),
+						this.billboard)
+				.withValues(Display.BillboardConstraints.values())
+				.create(x, y, this.rightWidth, 20, Component.translatable("image_display.gui.field.billboard"),
+						(button, value) -> this.billboard = Objects.requireNonNull(value)));
 		y += 20;
 
 		widthBox.setResponder(text -> this.onWidthEdited(Objects.requireNonNull(text)));
@@ -324,9 +340,9 @@ public class ImageDisplayScreen extends Screen {
 
 		// The settings take whatever height they need; the preview gets the rest.
 		this.previewX = x;
-		this.previewY = this.rightY;
+		this.previewY = y + 2;
 		this.previewWidth = this.rightWidth;
-		this.previewHeight = Math.max(MIN_PREVIEW, y - this.rightY - 2);
+		this.previewHeight = Math.max(0, this.rightY + this.rightHeight - this.previewY);
 
 		this.applyButton = this.addFooterButton("image_display.gui.button.apply", 0, 3, button -> this.apply());
 		this.addFooterButton("image_display.gui.button.clear", 1, 3, button -> this.clear());
@@ -426,7 +442,7 @@ public class ImageDisplayScreen extends Screen {
 			return;
 		}
 
-		if (this.listedIds.contains(this.pendingUploadId)) {
+		if (this.isListed(this.pendingUploadId)) {
 			this.pendingUploadId = null;
 		} else if (++this.pendingTicks > UPLOAD_TIMEOUT_TICKS) {
 			// The server refused it; its own message tells the player why.
@@ -439,32 +455,37 @@ public class ImageDisplayScreen extends Screen {
 	private void refreshList() {
 		int revision = ClientImageCache.revision();
 
-		if (revision == this.revision) {
-			return;
+		if (revision != this.revision) {
+			this.revision = revision;
+			List<ImageMeta> images = ClientImageCache.list();
+
+			// The same pictures in a different order, or with a new name, need new entries too.
+			if (!images.equals(this.listedMetas)) {
+				this.fillList(images);
+			}
 		}
 
-		this.revision = revision;
-		List<ImageMeta> images = ClientImageCache.list();
-		boolean unchanged = images.size() == this.listedIds.size();
+		this.dropUnknownSelection();
+	}
 
-		for (int i = 0; unchanged && i < images.size(); i++) {
-			unchanged = images.get(i).id().equals(this.listedIds.get(i));
-		}
-
-		if (unchanged) {
-			this.dropUnknownSelection();
-			return;
-		}
-
-		this.listedIds.clear();
-
-		for (ImageMeta meta : images) {
-			this.listedIds.add(meta.id());
-		}
+	/** Puts the given pictures into the list widget, replacing the ones it was built from. */
+	private void fillList(List<ImageMeta> images) {
+		this.listedMetas.clear();
+		this.listedMetas.addAll(images);
 
 		if (this.list != null) {
 			this.list.rebuild(images, this.selectedId);
 		}
+	}
+
+	private boolean isListed(String id) {
+		for (ImageMeta meta : this.listedMetas) {
+			if (meta.id().equals(id)) {
+				return true;
+			}
+		}
+
+		return false;
 	}
 
 	private void onSelectionChanged(@Nullable ImageMeta meta) {
@@ -486,8 +507,9 @@ public class ImageDisplayScreen extends Screen {
 
 	/** Forgets a selection the library does not contain, such as a picture that was deleted. */
 	private void dropUnknownSelection() {
-		if (this.selectedId != null && !this.selectedId.equals(this.pendingUploadId)
-				&& !this.listedIds.contains(this.selectedId)) {
+		String selectedId = this.selectedId;
+
+		if (selectedId != null && !selectedId.equals(this.pendingUploadId) && !this.isListed(selectedId)) {
 			this.selectedId = null;
 		}
 	}
@@ -693,7 +715,8 @@ public class ImageDisplayScreen extends Screen {
 		}
 
 		ClientPlayNetworking.send(new ImagePayloads.UpdateEntity(this.entityId,
-				this.selectedId == null ? "" : this.selectedId, width, height, flags, frameRate));
+				this.selectedId == null ? "" : this.selectedId, width, height, flags, (byte) this.billboard.ordinal(),
+				frameRate));
 		this.onClose();
 	}
 
@@ -706,9 +729,10 @@ public class ImageDisplayScreen extends Screen {
 				return;
 			}
 
-			// Only the picture goes; the size and the flags stay as the entity has them.
+			// Only the picture goes; the size, the flags and the facing stay as the entity has them.
 			ClientPlayNetworking.send(new ImagePayloads.UpdateEntity(this.entityId, "", target.getImageWidth(),
-					target.getImageHeight(), target.getFlags(), target.getFrameRate()));
+					target.getImageHeight(), target.getFlags(), (byte) target.getBillboard().ordinal(),
+					target.getFrameRate()));
 		} else if (this.mode == MODE_ITEM) {
 			ClientPlayNetworking.send(new ImagePayloads.BindItem(this.slot, ""));
 		}
@@ -799,16 +823,19 @@ public class ImageDisplayScreen extends Screen {
 		ImageGui.panel(graphics, this.panelX, this.panelY, this.panelWidth, this.panelHeight);
 		graphics.centeredText(this.font, this.title, this.width / 2, this.panelY + 5, ImageGui.COLOR_TEXT);
 
-		ImageGui.box(graphics, this.previewX, this.previewY, this.previewWidth, this.previewHeight);
 		ImageMeta meta = this.selectedMeta();
 
-		if (meta == null) {
-			graphics.centeredText(this.font, Component.translatable("image_display.gui.preview.empty"),
-					this.previewX + this.previewWidth / 2, this.previewY + (this.previewHeight - this.font.lineHeight) / 2,
-					ImageGui.COLOR_DIM);
-		} else {
-			ImageGui.drawPicture(graphics, this.font, meta, this.previewX + 2, this.previewY + 2,
-					this.previewWidth - 4, this.previewHeight - 4);
+		if (this.previewWidth > 0 && this.previewHeight >= MIN_PREVIEW) {
+			ImageGui.box(graphics, this.previewX, this.previewY, this.previewWidth, this.previewHeight);
+
+			if (meta == null) {
+				graphics.centeredText(this.font, Component.translatable("image_display.gui.preview.empty"),
+						this.previewX + this.previewWidth / 2,
+						this.previewY + (this.previewHeight - this.font.lineHeight) / 2, ImageGui.COLOR_DIM);
+			} else {
+				ImageGui.drawPicture(graphics, this.font, meta, this.previewX + 2, this.previewY + 2,
+						this.previewWidth - 4, this.previewHeight - 4);
+			}
 		}
 
 		if (this.mode == MODE_ENTITY) {
@@ -863,7 +890,7 @@ public class ImageDisplayScreen extends Screen {
 		super.extractRenderState(graphics, mouseX, mouseY, a);
 
 		// Drawn after the list, which would otherwise cover the hint with its own background.
-		if (this.listedIds.isEmpty()) {
+		if (this.listedMetas.isEmpty()) {
 			graphics.centeredText(this.font, Component.translatable("image_display.gui.library.empty"),
 					this.listX + this.listWidth / 2, this.listY + this.listHeight / 2 - 4, ImageGui.COLOR_DIM);
 		}

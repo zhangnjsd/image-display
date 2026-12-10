@@ -3,7 +3,7 @@
 	"item.image_display.image_display": "画像表示エンティティ",
 	"entity.image-display.image_display": "画像表示エンティティ",
 	"item.image-display.image_display": "画像表示エンティティ",
-	"commands.idp.usage": "/idp gui|images|spawn|image|size|width|height|fit|emissive|doubleSided|animate|delete|rename",
+	"commands.idp.usage": "/idp gui|images|spawn|image|size|width|height|fit|emissive|doubleSided|animate|billboard|delete|rename",
 	"key.category.image-display.image_display": "画像表示エンティティ",
 	"key.image-display.open_library": "画像ライブラリを開く",
 
@@ -20,8 +20,12 @@
 	"image_display.message.flag_on": "%s が有効になりました",
 	"image_display.message.flag_off": "%s が無効になりました",
 	"image_display.message.frame_rate_set": "フレームレートが %s FPS に設定されました",
+	"image_display.message.billboard_set": "向きが %s に設定されました",
+	"image_display.message.unknown_billboard": "不明な向きモードです",
 	"image_display.message.list_header": "画像ライブラリには %s 枚の画像があり、合計サイズは %s です",
 	"image_display.message.list_entry": "%s（%s，%s × %s，%s）",
+	"image_display.message.list_id": "id：%s",
+	"image_display.message.copy_id": "クリックして id をコピー",
 
 	"image_display.flag.emissive": "自発光",
 	"image_display.flag.double_sided": "双面表示",
@@ -66,6 +70,12 @@
 	"image_display.gui.field.height": "高さ",
 	"image_display.gui.field.frame_rate": "フレームレート",
 	"image_display.gui.field.lock_aspect": "アスペクト比をロック",
+	"image_display.gui.field.billboard": "向き",
+
+	"image_display.gui.billboard.fixed": "固定",
+	"image_display.gui.billboard.vertical": "垂直",
+	"image_display.gui.billboard.horizontal": "水平",
+	"image_display.gui.billboard.center": "中央",
 
 	"image_display.gui.toggle.emissive": "自発光",
 	"image_display.gui.toggle.double_sided": "双面表示",

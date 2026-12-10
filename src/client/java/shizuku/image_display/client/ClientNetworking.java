@@ -34,7 +34,9 @@ public final class ClientNetworking {
 			ClientImageCache.clear();
 			requestList();
 		});
-		ClientPlayConnectionEvents.DISCONNECT.register((listener, client) -> ClientImageCache.clear());
+		ClientPlayConnectionEvents.DISCONNECT.register((listener, client) ->
+				// This event runs on the network thread, and releasing a texture touches OpenGL.
+				client.execute(ClientImageCache::clear));
 	}
 
 	/** Asks the server for the library contents. */

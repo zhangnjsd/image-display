@@ -3,7 +3,7 @@
 	"item.image_display.image_display": "Image Display",
 	"entity.image-display.image_display": "Image Display",
 	"item.image-display.image_display": "Image Display",
-	"commands.idp.usage": "/idp gui|images|spawn|image|size|width|height|fit|emissive|doubleSided|animate|delete|rename",
+	"commands.idp.usage": "/idp gui|images|spawn|image|size|width|height|fit|emissive|doubleSided|animate|billboard|delete|rename",
 	"key.category.image-display.image_display": "Image Display",
 	"key.image-display.open_library": "Open Image Library",
 
@@ -20,8 +20,12 @@
 	"image_display.message.flag_on": "%s enabled",
 	"image_display.message.flag_off": "%s disabled",
 	"image_display.message.frame_rate_set": "Frame rate set to %s FPS",
+	"image_display.message.billboard_set": "Facing set to %s",
+	"image_display.message.unknown_billboard": "Unknown facing mode",
 	"image_display.message.list_header": "The library holds %s images, %s in total",
 	"image_display.message.list_entry": "%s (%s, %s x %s, %s)",
+	"image_display.message.list_id": "id: %s",
+	"image_display.message.copy_id": "Click to copy the id",
 
 	"image_display.flag.emissive": "Emissive",
 	"image_display.flag.double_sided": "Double-sided",
@@ -66,6 +70,12 @@
 	"image_display.gui.field.height": "Height",
 	"image_display.gui.field.frame_rate": "Frame rate",
 	"image_display.gui.field.lock_aspect": "Lock aspect ratio",
+	"image_display.gui.field.billboard": "Facing",
+
+	"image_display.gui.billboard.fixed": "Fixed",
+	"image_display.gui.billboard.vertical": "Vertical",
+	"image_display.gui.billboard.horizontal": "Horizontal",
+	"image_display.gui.billboard.center": "Center",
 
 	"image_display.gui.toggle.emissive": "Emissive",
 	"image_display.gui.toggle.double_sided": "Double-sided",

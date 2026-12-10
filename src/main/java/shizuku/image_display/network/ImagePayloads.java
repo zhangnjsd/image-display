@@ -31,16 +31,23 @@ public final class ImagePayloads {
 	/** Opens the picker that binds a picture to the item in the given inventory slot. */
 	public static final int MODE_ITEM = 2;
 
-	/** Largest single packet of a split payload; the whole payload is limited by its codec. */
-	private static final int SPLIT_SIZE = 1024 * 1024;
+	/**
+	 * Room for the id, the name and the length prefixes that travel with the picture bytes.
+	 *
+	 * <p>The size given to {@code registerLarge} limits the whole payload, not one packet: Fabric
+	 * cuts a payload of up to that size into packets the vanilla connection can carry on its own,
+	 * and refuses to send anything larger.
+	 */
+	private static final int TRANSFER_HEADROOM = 4096;
+	private static final int MAX_TRANSFER_BYTES = ImageStore.MAX_IMAGE_BYTES + TRANSFER_HEADROOM;
 
 	private ImagePayloads() {
 	}
 
 	public static void register() {
 		PayloadTypeRegistry.serverboundPlay().register(RequestImageList.TYPE, RequestImageList.CODEC);
-		PayloadTypeRegistry.serverboundPlay().register(UploadImage.TYPE, UploadImage.CODEC);
-		PayloadTypeRegistry.serverboundPlay().registerLarge(UploadImage.TYPE, UploadImage.CODEC, SPLIT_SIZE);
+		// registerLarge registers the type itself; registering it again here would fail.
+		PayloadTypeRegistry.serverboundPlay().registerLarge(UploadImage.TYPE, UploadImage.CODEC, MAX_TRANSFER_BYTES);
 		PayloadTypeRegistry.serverboundPlay().register(RequestImage.TYPE, RequestImage.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(DeleteImage.TYPE, DeleteImage.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(RenameImage.TYPE, RenameImage.CODEC);
@@ -49,7 +56,7 @@ public final class ImagePayloads {
 		PayloadTypeRegistry.serverboundPlay().register(BindItem.TYPE, BindItem.CODEC);
 
 		PayloadTypeRegistry.clientboundPlay().register(ImageList.TYPE, ImageList.CODEC);
-		PayloadTypeRegistry.clientboundPlay().registerLarge(ImageData.TYPE, ImageData.CODEC, SPLIT_SIZE);
+		PayloadTypeRegistry.clientboundPlay().registerLarge(ImageData.TYPE, ImageData.CODEC, MAX_TRANSFER_BYTES);
 		PayloadTypeRegistry.clientboundPlay().register(ImageRemoved.TYPE, ImageRemoved.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(OpenGui.TYPE, OpenGui.CODEC);
 	}
@@ -168,7 +175,7 @@ public final class ImagePayloads {
 
 	/** The full picture state of one entity; an empty image id clears its picture. */
 	public record UpdateEntity(int entityId, String imageId, float width, float height, byte flags,
-			float frameRate) implements CustomPacketPayload {
+			byte billboard, float frameRate) implements CustomPacketPayload {
 
 		public static final CustomPacketPayload.Type<@NonNull UpdateEntity> TYPE =
 				new CustomPacketPayload.Type<>(ImageDisplay.id("update_entity"));
@@ -179,9 +186,11 @@ public final class ImagePayloads {
 				ByteBufCodecs.FLOAT, value -> value.width(),
 				ByteBufCodecs.FLOAT, value -> value.height(),
 				ByteBufCodecs.BYTE, value -> value.flags(),
+				ByteBufCodecs.BYTE, value -> value.billboard(),
 				ByteBufCodecs.FLOAT, value -> value.frameRate(),
-				(entityId, imageId, width, height, flags, frameRate) ->
-						new UpdateEntity(entityId, Objects.requireNonNull(imageId), width, height, flags, frameRate)
+				(entityId, imageId, width, height, flags, billboard, frameRate) ->
+						new UpdateEntity(entityId, Objects.requireNonNull(imageId), width, height, flags, billboard,
+								frameRate)
 		);
 
 		@Override

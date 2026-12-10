@@ -100,7 +100,7 @@ public class ImageDisplayRenderer
 		// The glow of a display entity is its shape drawn once more in the glow colour, which the
 		// outline render type takes from the vertices; the picture itself is drawn in white.
 		if (state.outlineColor != 0 && renderType.outline().isPresent()) {
-			RenderType outline = renderType.outline().get();
+			RenderType outline = Objects.requireNonNull(renderType.outline().get());
 			int outlineColor = state.outlineColor;
 			submitNodeCollector.submitCustomGeometry(poseStack, outline,
 					(pose, buffer) -> quad(Objects.requireNonNull(pose), Objects.requireNonNull(buffer), halfWidth,

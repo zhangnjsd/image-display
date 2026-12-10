@@ -8,14 +8,18 @@ import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.exceptions.SimpleCommandExceptionType;
 import com.mojang.brigadier.suggestion.SuggestionProvider;
+import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.commands.arguments.EntityArgument;
+import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.HoverEvent;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.permissions.Permissions;
+import net.minecraft.world.entity.Display;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.NullMarked;
@@ -27,6 +31,7 @@ import shizuku.image_display.image.ImageStore;
 import shizuku.image_display.network.ImagePayloads;
 import shizuku.image_display.network.ServerNetworking;
 
+import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
@@ -42,6 +47,13 @@ public final class ImageDisplayCommands {
 			new SimpleCommandExceptionType(Component.translatable("image_display.message.no_permission"));
 	private static final SimpleCommandExceptionType ERROR_UNKNOWN_IMAGE =
 			new SimpleCommandExceptionType(Component.translatable("image_display.message.unknown_image"));
+	private static final SimpleCommandExceptionType ERROR_UNKNOWN_BILLBOARD =
+			new SimpleCommandExceptionType(Component.translatable("image_display.message.unknown_billboard"));
+
+	/** The names the vanilla billboard constraint is stored under, which the command takes. */
+	private static final List<String> BILLBOARD_MODES = Arrays.stream(Display.BillboardConstraints.values())
+			.map(Display.BillboardConstraints::getSerializedName)
+			.toList();
 
 	private static final Predicate<CommandSourceStack> GAMEMASTER =
 			source -> source.permissions().hasPermission(Permissions.COMMANDS_GAMEMASTER);
@@ -112,6 +124,12 @@ public final class ImageDisplayCommands {
 												.executes(ImageDisplayCommands::setAnimateWithRate))
 										.executes(ImageDisplayCommands::setAnimate))))
 
+				.then(Commands.literal("billboard")
+						.then(Commands.argument("entity", EntityArgument.entity())
+								.then(Commands.argument("mode", StringArgumentType.word())
+										.suggests((context, builder) -> SharedSuggestionProvider.suggest(BILLBOARD_MODES, builder))
+										.executes(ImageDisplayCommands::setBillboard))))
+
 				.then(Commands.literal("delete").requires(GAMEMASTER)
 						.then(Commands.argument("image", StringArgumentType.word())
 								.suggests(IMAGE_IDS)
@@ -140,8 +158,14 @@ public final class ImageDisplayCommands {
 
 		for (ImageMeta meta : images) {
 			source.sendSystemMessage(Component.translatable("image_display.message.list_entry",
-					meta.name(), meta.format().extension().toUpperCase(Locale.ROOT), meta.width(), meta.height(),
-					ImageMeta.formatSize(meta.size())));
+							meta.name(), meta.format().extension().toUpperCase(Locale.ROOT), meta.width(), meta.height(),
+							ImageMeta.formatSize(meta.size()))
+					.append(" ")
+					.append(Component.translatable("image_display.message.list_id", meta.id())
+							.withStyle(style -> style.withColor(ChatFormatting.AQUA)
+									.withClickEvent(new ClickEvent.CopyToClipboard(meta.id()))
+									.withHoverEvent(new HoverEvent.ShowText(
+											Component.translatable("image_display.message.copy_id"))))));
 		}
 
 		return images.size();
@@ -251,11 +275,29 @@ public final class ImageDisplayCommands {
 		return 1;
 	}
 
+	private static int setBillboard(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
+		CommandSourceStack source = Objects.requireNonNull(context.getSource());
+		ImageDisplayEntity entity = getTarget(context);
+		String mode = Objects.requireNonNull(StringArgumentType.getString(context, "mode"));
+
+		for (Display.BillboardConstraints constraint : Display.BillboardConstraints.values()) {
+			if (constraint.getSerializedName().equals(mode)) {
+				entity.setBillboard(constraint);
+				source.sendSuccess(() -> Component.translatable("image_display.message.billboard_set",
+						Component.translatable("image_display.gui.billboard." + mode)), true);
+				return 1;
+			}
+		}
+
+		throw ERROR_UNKNOWN_BILLBOARD.create();
+	}
+
 	private static int deleteImage(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
 		CommandSourceStack source = Objects.requireNonNull(context.getSource());
 		String id = Objects.requireNonNull(StringArgumentType.getString(context, "image"));
 		ImageMeta meta = requireImage(source, id);
 		ImageStore.get(source.getServer()).remove(id);
+		ServerNetworking.announceRemoved(source.getServer(), id);
 
 		source.sendSuccess(() -> Component.translatable("image_display.message.deleted", meta.name()), true);
 		return 1;
@@ -273,6 +315,7 @@ public final class ImageDisplayCommands {
 		}
 
 		source.sendSuccess(() -> Component.translatable("image_display.message.renamed", renamed.name()), true);
+		ServerNetworking.announceLibrary(source.getServer());
 		return 1;
 	}
 

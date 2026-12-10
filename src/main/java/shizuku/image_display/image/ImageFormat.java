@@ -140,13 +140,17 @@ public enum ImageFormat {
 	}
 
 	private static int @Nullable [] parseWebpSize(byte[] data) {
-		if (data.length < 30) {
+		if (data.length < 20) {
 			return null;
 		}
 
 		int fourCc = be32(data, 12);
 
 		if (fourCc == fourCc('V', 'P', '8', ' ')) {
+			if (data.length < 30) {
+				return null;
+			}
+
 			// Lossy: a three byte frame tag, then the 0x9D 0x01 0x2A start code, then the size.
 			if (u8(data, 23) != 0x9D || u8(data, 24) != 0x01 || u8(data, 25) != 0x2A) {
 				return null;
@@ -156,7 +160,7 @@ public enum ImageFormat {
 		}
 
 		if (fourCc == fourCc('V', 'P', '8', 'L')) {
-			if (u8(data, 20) != 0x2F) {
+			if (data.length < 25 || u8(data, 20) != 0x2F) {
 				return null;
 			}
 
@@ -165,6 +169,10 @@ public enum ImageFormat {
 		}
 
 		if (fourCc == fourCc('V', 'P', '8', 'X')) {
+			if (data.length < 30) {
+				return null;
+			}
+
 			int widthMinusOne = u8(data, 24) | (u8(data, 25) << 8) | (u8(data, 26) << 16);
 			int heightMinusOne = u8(data, 27) | (u8(data, 28) << 8) | (u8(data, 29) << 16);
 			return new int[]{widthMinusOne + 1, heightMinusOne + 1};

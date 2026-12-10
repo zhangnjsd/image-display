@@ -38,6 +38,8 @@ The WebP decoder, TwelveMonkeys ImageIO `3.15.3`, and its dependencies are added
 4. Right-click the entity to open its settings.
 5. Press `I` to open the image library.
 
+To create an entity with a command instead of the item, see [Creating Entities with /summon](#creating-entities-with-summon).
+
 ## Image Library
 
 The library belongs to the save. It opens with the `I` key and with `/idp gui`, and its list is also shown in the item and entity screens. Every entry shows a thumbnail, the name, and the format with the pixel size and the file size. The newest picture is listed first.
@@ -79,13 +81,13 @@ Picture files are written to `image_display/images/<id>.img` inside the world fo
 
 ### Image ids
 
-Each picture receives a random UUID as its id. The client generates it at import, and the server accepts only ids in the 36-character UUID form, which keeps file names inside the image folder. The id is the file name on disk, the value used by the commands, and the value of the `image-display:image_id` item component. The library screen shows it as `ID: <id>`.
+Each picture receives a random UUID as its id. The client generates it at import, and the server accepts only ids in the 36-character UUID form, which keeps file names inside the image folder. The id is the file name on disk, the value used by the commands, and the value of the `image-display:image_id` item component. The library screen shows it as `ID: <id>`, and `/idp images` prints it after the details of each picture, where a click on it copies it.
 
 ### Rename and delete
 
 Rename changes the display name only; the id and the file name stay as they are. Names are limited to 64 characters. Control characters and `\ / : * ? " < > |` are replaced with `_`, and an empty name becomes `image`.
 
-Delete removes the file and the list entry and tells every client to drop the picture. Entities and items that still carry the id are not changed, and an entity bound to a deleted picture shows the missing texture.
+Delete, in the library screen or with `/idp delete`, removes the file and the list entry and tells every client to drop the picture. Entities and items that still carry the id are not changed, and an entity bound to a deleted picture shows the missing texture.
 
 ## Entity Settings
 
@@ -100,20 +102,55 @@ Right-click an entity to open "Image Display Settings". The screen is available 
 | Double-sided | on, off | on | While on, the back shows the picture mirrored; while off, nothing is drawn from behind |
 | Animated | on, off | off | The frames of a multi-frame picture follow each other |
 | Frame rate | 0.1 to 60 frames per second | 10 | Speed of the animation |
+| Facing | Fixed, Vertical, Horizontal, Center | Fixed | How the picture turns towards the camera: Fixed never turns, Vertical turns around the vertical axis to face the player, Horizontal turns around the horizontal axis, Center always faces the camera |
 
-A new entity is 1 × 1 blocks. The item and `/idp spawn` make it one block wide, with the height taken from the picture's proportions. "Clear image" removes the picture and keeps the size, the flags and the frame rate.
+A new entity is 1 × 1 blocks. The item, `/idp spawn` and `/summon` with only an image id make it one block wide, with the height taken from the picture's proportions. "Clear image" removes the picture and keeps the size, the flags, the facing and the frame rate.
 
 The frame is chosen from the world's game time: the frame index is `floor(seconds × frame rate) mod frame count`. Delays stored in the file are ignored, and the animation pauses while the game is paused. A still picture always shows its first frame. An entity whose picture is not loaded yet, or cannot be decoded, shows the game's missing texture.
 
 The renderer extends the vanilla `DisplayRenderer` and draws the picture inside it, so the picture follows the vanilla display data of the entity:
 
 - The transformation: translation, rotation and scale, interpolated between updates.
-- The billboard constraint: `FIXED`, `HORIZONTAL`, `VERTICAL` or `CENTER`.
+- The billboard constraint: `FIXED`, `HORIZONTAL`, `VERTICAL` or `CENTER`, the same one the other display entities have. The screen and `/idp billboard` set it, and `/summon` and `/data` read and write it as they do for the other display entities.
 - The brightness override, which replaces the light sampled at the entity's position.
 - The shadow radius and strength.
 - Frustum culling uses a bounding box that the mod computes from the picture size and the transformation.
 
 The glow colour override is drawn by the renderer, which submits the quad a second time with the outline render type. The width and height of the picture are read every frame and are not interpolated.
+
+## Creating Entities with /summon
+
+The entity type is registered as `image-display:image_display`, so `/summon` creates it directly, with or without data:
+
+```
+/summon image-display:image_display ~ ~1 ~ {image_id:"<id>"}
+```
+
+The id is shown in the library screen and by `/idp images`, where a click on it copies it. The position is the centre of the picture. The picture faces south, towards a player who stands south of it, unless `Rotation` says otherwise. An entity created without an `image_id` shows nothing until a picture is bound with `/idp image` or the settings screen.
+
+| Key | Type | Default | Effect |
+|---|---|---|---|
+| `image_id` | string | empty | The picture to show; an id that the library does not have shows the missing texture |
+| `image_width` | float | 1 | The width in blocks, from 0.05 to 64 |
+| `image_height` | float | follows the picture | The height in blocks, from 0.05 to 64 |
+| `emissive` | boolean | false | The picture is drawn with the emissive render type |
+| `double_sided` | boolean | true | The back shows the picture mirrored; when off nothing is drawn from behind |
+| `animated` | boolean | false | The frames of a multi-frame picture follow each other |
+| `frame_rate` | float | 10 | The speed of the animation in frames per second, from 0.1 to 60 |
+
+A size that is left out follows the picture's proportions: with neither value the picture is one block wide, with only `image_width` the height is derived from it, and with only `image_height` the width is derived from it. A picture that the library does not have is taken to be square. Sizes and frame rates outside their range are clamped.
+
+`flags` holds the same three switches as a bit mask, 1 for emissive, 2 for double-sided and 4 for animated, and is the form the game saves. A named switch that is present wins over the bit.
+
+The data of a vanilla display entity is read as well, for example `transformation`, `billboard`, `brightness`, `glow_color_override`, `shadow_radius` and `view_range`. Its `width` and `height` keys are the culling box of a vanilla display entity and do not size the picture; use `image_width` and `image_height` for that.
+
+```
+# A picture twice as large, at its own proportions
+/summon image-display:image_display ~ ~1 ~ {image_id:"<id>",image_width:2f}
+
+# A 3 x 2 picture that glows and always turns towards the player
+/summon image-display:image_display ~ ~1 ~ {image_id:"<id>",image_width:3f,image_height:2f,emissive:1b,billboard:"center"}
+```
 
 ## Commands
 
@@ -122,7 +159,7 @@ All subcommands are registered under `/idp`.
 | Command | Arguments | Permission | Effect |
 |---|---|---|---|
 | `/idp gui` | none | Any player | Opens the image library |
-| `/idp images` | none | Level 2 | Lists the pictures, newest first, with the count and the total size |
+| `/idp images` | none | Level 2 | Lists the pictures, newest first, with the count and the total size; the id of each picture is shown and can be copied with a click |
 | `/idp spawn <image>` | Image id | Level 2 | Creates an entity at the source position, one block wide, with its front facing the source |
 | `/idp image <entity> <image>` | Entity selector, image id | Owner or level 2 | Binds a picture, keeping the entity's width |
 | `/idp image <entity> clear` | Entity selector | Owner or level 2 | Removes the picture, keeping the size |
@@ -134,6 +171,7 @@ All subcommands are registered under `/idp`.
 | `/idp doubleSided <entity> <enabled>` | Entity selector, `true` or `false` | Owner or level 2 | Switches double-sided |
 | `/idp animate <entity> <enabled>` | Entity selector, `true` or `false` | Owner or level 2 | Switches the animation |
 | `/idp animate <entity> <enabled> <fps>` | Entity selector, `true` or `false`, frame rate | Owner or level 2 | Switches the animation and sets the frame rate |
+| `/idp billboard <entity> <mode>` | Entity selector, `fixed`, `vertical`, `horizontal` or `center` | Owner or level 2 | Sets how the picture turns towards the camera |
 | `/idp delete <image>` | Image id | Level 2 | Deletes a picture from the library |
 | `/idp rename <image> <name>` | Image id, the rest of the line | Level 2 | Renames a picture |
 

@@ -5,11 +5,13 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.permissions.Permissions;
+import net.minecraft.world.entity.Display;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import org.jspecify.annotations.NullMarked;
+import org.jspecify.annotations.Nullable;
 import shizuku.image_display.ImageDisplay;
 import shizuku.image_display.ModContent;
 import shizuku.image_display.entity.ImageDisplayEntity;
@@ -95,6 +97,17 @@ public final class ServerNetworking {
 		}
 	}
 
+	/** Sends the current list to every client; call it after the library changed in any way. */
+	public static void announceLibrary(MinecraftServer server) {
+		broadcastImageList(server);
+	}
+
+	/** Tells every client that a picture is gone, then sends the current list. */
+	public static void announceRemoved(MinecraftServer server, String imageId) {
+		broadcast(server, new ImagePayloads.ImageRemoved(imageId));
+		broadcastImageList(server);
+	}
+
 	private static void onUpload(ImagePayloads.UploadImage payload, ServerPlayer player) {
 		if (!canManageLibrary(player)) {
 			player.sendSystemMessage(Component.translatable("image_display.message.no_permission"));
@@ -152,8 +165,7 @@ public final class ServerNetworking {
 		}
 
 		player.sendSystemMessage(Component.translatable("image_display.message.deleted", meta.name()));
-		broadcast(server, new ImagePayloads.ImageRemoved(payload.imageId()));
-		broadcastImageList(server);
+		announceRemoved(server, payload.imageId());
 	}
 
 	private static void onRenameImage(ImagePayloads.RenameImage payload, ServerPlayer player) {
@@ -171,7 +183,7 @@ public final class ServerNetworking {
 		}
 
 		player.sendSystemMessage(Component.translatable("image_display.message.renamed", renamed.name()));
-		broadcastImageList(server);
+		announceLibrary(server);
 	}
 
 	private static void onReportFrames(ImagePayloads.ReportFrames payload, ServerPlayer player) {
@@ -215,7 +227,24 @@ public final class ServerNetworking {
 
 		image.setSize(payload.width(), payload.height());
 		image.setFlags((byte) (payload.flags() & KNOWN_FLAGS));
+
+		Display.BillboardConstraints billboard = billboardOf(payload.billboard());
+
+		if (billboard != null) {
+			image.setBillboard(billboard);
+		}
+
 		image.setFrameRate(payload.frameRate());
+	}
+
+	/**
+	 * The constraint a client asked for, as the ordinal of the vanilla enum. A value outside the
+	 * enum is {@code null}, which keeps the constraint the entity already has.
+	 */
+	private static Display.@Nullable BillboardConstraints billboardOf(byte ordinal) {
+		Display.BillboardConstraints[] values = Display.BillboardConstraints.values();
+		int index = ordinal;
+		return index >= 0 && index < values.length ? values[index] : null;
 	}
 
 	private static void onBindItem(ImagePayloads.BindItem payload, ServerPlayer player) {

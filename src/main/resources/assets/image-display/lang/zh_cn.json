@@ -3,7 +3,7 @@
 	"item.image_display.image_display": "图片展示实体",
 	"entity.image-display.image_display": "图片展示实体",
 	"item.image-display.image_display": "图片展示实体",
-	"commands.idp.usage": "/idp gui|images|spawn|image|size|width|height|fit|emissive|doubleSided|animate|delete|rename",
+	"commands.idp.usage": "/idp gui|images|spawn|image|size|width|height|fit|emissive|doubleSided|animate|billboard|delete|rename",
 	"key.category.image-display.image_display": "图片展示实体",
 	"key.image-display.open_library": "打开图片库",
 
@@ -20,8 +20,12 @@
 	"image_display.message.flag_on": "已开启%s",
 	"image_display.message.flag_off": "已关闭%s",
 	"image_display.message.frame_rate_set": "帧率已设为 %s FPS",
+	"image_display.message.billboard_set": "朝向已设为%s",
+	"image_display.message.unknown_billboard": "未知的朝向模式",
 	"image_display.message.list_header": "图片库共有 %s 张图片，总大小 %s",
 	"image_display.message.list_entry": "%s（%s，%s × %s，%s）",
+	"image_display.message.list_id": "id：%s",
+	"image_display.message.copy_id": "点击复制 id",
 
 	"image_display.flag.emissive": "自发光",
 	"image_display.flag.double_sided": "双面显示",
@@ -66,6 +70,12 @@
 	"image_display.gui.field.height": "高度",
 	"image_display.gui.field.frame_rate": "帧率",
 	"image_display.gui.field.lock_aspect": "锁定宽高比",
+	"image_display.gui.field.billboard": "朝向",
+
+	"image_display.gui.billboard.fixed": "固定",
+	"image_display.gui.billboard.vertical": "垂直",
+	"image_display.gui.billboard.horizontal": "水平",
+	"image_display.gui.billboard.center": "居中",
 
 	"image_display.gui.toggle.emissive": "自发光",
 	"image_display.gui.toggle.double_sided": "双面显示",

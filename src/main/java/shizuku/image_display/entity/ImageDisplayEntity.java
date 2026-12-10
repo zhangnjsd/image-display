@@ -1,10 +1,12 @@
 package shizuku.image_display.entity;
 
 import com.mojang.math.Transformation;
+import com.mojang.serialization.Codec;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
@@ -22,10 +24,13 @@ import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 import shizuku.image_display.image.ImageMeta;
+import shizuku.image_display.image.ImageStore;
+import shizuku.image_display.mixin.DisplayBillboardInvoker;
 import shizuku.image_display.network.ImagePayloads;
 import shizuku.image_display.network.ServerNetworking;
 
 import java.util.Objects;
+import java.util.Optional;
 import java.util.UUID;
 
 /**
@@ -64,6 +69,11 @@ public class ImageDisplayEntity extends Display {
 
 	public ImageDisplayEntity(EntityType<? extends ImageDisplayEntity> type, Level level) {
 		super(type, level);
+
+		// A display only builds its render state once one of its own data items has changed, and
+		// the renderer skips an entity that has none. A picture lives in data items of this entity
+		// alone, so nothing would ever trigger it and the entity would stay invisible.
+		this.updateRenderState = true;
 	}
 
 	@Override
@@ -106,6 +116,15 @@ public class ImageDisplayEntity extends Display {
 
 	public float getFrameRate() {
 		return this.entityData.get(DATA_FRAME_RATE);
+	}
+
+	/** How the picture turns towards the camera, as the vanilla display entities define it. */
+	public Display.BillboardConstraints getBillboard() {
+		return Objects.requireNonNull(((DisplayBillboardInvoker) this).imageDisplay$getBillboardConstraints());
+	}
+
+	public void setBillboard(Display.BillboardConstraints constraints) {
+		((DisplayBillboardInvoker) this).imageDisplay$setBillboardConstraints(constraints);
 	}
 
 	public @Nullable UUID getOwner() {
@@ -241,13 +260,77 @@ public class ImageDisplayEntity extends Display {
 		}
 	}
 
+	/**
+	 * Reads the picture and how it is shown. These keys are also what {@code /summon} writes, for
+	 * example {@code {image_id:"…", image_width:3f, emissive:1b}}; a key that is left out keeps its
+	 * default.
+	 */
 	@Override
 	protected void readAdditionalSaveData(ValueInput input) {
 		super.readAdditionalSaveData(input);
 		this.setImageId(input.getStringOr("image_id", ""));
-		this.setSize(input.getFloatOr("image_width", 1.0F), input.getFloatOr("image_height", 1.0F));
-		this.setFlags(input.getByteOr("flags", FLAG_DOUBLE_SIDED));
+		this.readSize(input);
+		this.readFlags(input);
 		this.setFrameRate(input.getFloatOr("frame_rate", DEFAULT_FRAME_RATE));
 		this.owner = input.read("owner", UUIDUtil.CODEC).orElse(null);
+	}
+
+	/**
+	 * Reads the size of the picture. A size that the data leaves out follows from the picture's
+	 * own proportions, so that a command can bind a picture without repeating its shape: with
+	 * neither value the picture is one block wide, and with one value the other is derived from it.
+	 */
+	private void readSize(ValueInput input) {
+		Optional<Float> width = input.read("image_width", Objects.requireNonNull(Codec.FLOAT));
+		Optional<Float> height = input.read("image_height", Objects.requireNonNull(Codec.FLOAT));
+
+		if (width.isPresent() && height.isPresent()) {
+			this.setSize(width.get(), height.get());
+			return;
+		}
+
+		float aspect = this.pictureAspect();
+
+		if (width.isPresent()) {
+			this.setSize(width.get(), width.get() / aspect);
+		} else if (height.isPresent()) {
+			this.setSize(height.get() * aspect, height.get());
+		} else {
+			this.setSize(1.0F, 1.0F / aspect);
+		}
+	}
+
+	/** The proportions of the bound picture, or a square when the library does not have it. */
+	private float pictureAspect() {
+		MinecraftServer server = this.level().getServer();
+
+		if (server == null || this.getImageId().isEmpty()) {
+			return 1.0F;
+		}
+
+		ImageMeta meta = ImageStore.get(server).get(this.getImageId());
+		return meta == null ? 1.0F : Math.max(meta.aspect(), 0.001F);
+	}
+
+	/**
+	 * Reads the flags from the byte the game saves and from the named switches a command can write
+	 * instead; a named switch that is present wins over the byte.
+	 */
+	private void readFlags(ValueInput input) {
+		byte flags = input.getByteOr("flags", FLAG_DOUBLE_SIDED);
+		flags = applySwitch(input, "emissive", flags, FLAG_EMISSIVE);
+		flags = applySwitch(input, "double_sided", flags, FLAG_DOUBLE_SIDED);
+		flags = applySwitch(input, "animated", flags, FLAG_ANIMATED);
+		this.setFlags(flags);
+	}
+
+	private static byte applySwitch(ValueInput input, String name, byte flags, byte flag) {
+		Optional<Boolean> enabled = input.read(name, Objects.requireNonNull(Codec.BOOL));
+
+		if (enabled.isEmpty()) {
+			return flags;
+		}
+
+		return enabled.get() ? (byte) (flags | flag) : (byte) (flags & ~flag);
 	}
 }
