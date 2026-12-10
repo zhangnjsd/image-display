@@ -5,11 +5,14 @@ import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import org.jspecify.annotations.NonNull;
+import org.jspecify.annotations.NullMarked;
 import shizuku.image_display.ImageDisplay;
 import shizuku.image_display.image.ImageMeta;
 import shizuku.image_display.image.ImageStore;
 
 import java.util.List;
+import java.util.Objects;
 
 /**
  * The packets exchanged between client and server.
@@ -18,6 +21,7 @@ import java.util.List;
  * checks every request against the player's permissions. The large payloads (image bytes) are
  * registered as such so that Fabric splits them into packets the vanilla connection can carry.
  */
+@NullMarked
 public final class ImagePayloads {
 
 	/** Opens the library screen, without a target. */
@@ -55,10 +59,10 @@ public final class ImagePayloads {
 	/** Asks for the library contents, sent when the player opens the library screen. */
 	public record RequestImageList() implements CustomPacketPayload {
 
-		public static final CustomPacketPayload.Type<RequestImageList> TYPE =
+		public static final CustomPacketPayload.Type<@NonNull RequestImageList> TYPE =
 				new CustomPacketPayload.Type<>(ImageDisplay.id("request_image_list"));
 
-		public static final StreamCodec<ByteBuf, RequestImageList> CODEC =
+		public static final StreamCodec<ByteBuf, @NonNull RequestImageList> CODEC =
 				StreamCodec.of((buf, value) -> {
 				}, buf -> new RequestImageList());
 
@@ -74,14 +78,15 @@ public final class ImagePayloads {
 	 */
 	public record UploadImage(String id, String name, byte[] data) implements CustomPacketPayload {
 
-		public static final CustomPacketPayload.Type<UploadImage> TYPE =
+		public static final CustomPacketPayload.Type<@NonNull UploadImage> TYPE =
 				new CustomPacketPayload.Type<>(ImageDisplay.id("upload_image"));
 
-		public static final StreamCodec<ByteBuf, UploadImage> CODEC = StreamCodec.composite(
-				ByteBufCodecs.stringUtf8(64), UploadImage::id,
-				ByteBufCodecs.stringUtf8(256), UploadImage::name,
-				ByteBufCodecs.byteArray(ImageStore.MAX_IMAGE_BYTES), UploadImage::data,
-				UploadImage::new
+		public static final StreamCodec<ByteBuf, @NonNull UploadImage> CODEC = StreamCodec.composite(
+				ByteBufCodecs.stringUtf8(64), value -> value.id(),
+				ByteBufCodecs.stringUtf8(256), value -> value.name(),
+				ByteBufCodecs.byteArray(ImageStore.MAX_IMAGE_BYTES), value -> value.data(),
+				(id, name, data) -> new UploadImage(Objects.requireNonNull(id), Objects.requireNonNull(name),
+						Objects.requireNonNull(data))
 		);
 
 		@Override
@@ -93,12 +98,12 @@ public final class ImagePayloads {
 	/** Asks for the bytes of one picture, answered with {@link ImageData}. */
 	public record RequestImage(String imageId) implements CustomPacketPayload {
 
-		public static final CustomPacketPayload.Type<RequestImage> TYPE =
+		public static final CustomPacketPayload.Type<@NonNull RequestImage> TYPE =
 				new CustomPacketPayload.Type<>(ImageDisplay.id("request_image"));
 
-		public static final StreamCodec<ByteBuf, RequestImage> CODEC = StreamCodec.composite(
-				ByteBufCodecs.stringUtf8(64), RequestImage::imageId,
-				RequestImage::new
+		public static final StreamCodec<ByteBuf, @NonNull RequestImage> CODEC = StreamCodec.composite(
+				ByteBufCodecs.stringUtf8(64), value -> value.imageId(),
+				imageId -> new RequestImage(Objects.requireNonNull(imageId))
 		);
 
 		@Override
@@ -109,12 +114,12 @@ public final class ImagePayloads {
 
 	public record DeleteImage(String imageId) implements CustomPacketPayload {
 
-		public static final CustomPacketPayload.Type<DeleteImage> TYPE =
+		public static final CustomPacketPayload.Type<@NonNull DeleteImage> TYPE =
 				new CustomPacketPayload.Type<>(ImageDisplay.id("delete_image"));
 
-		public static final StreamCodec<ByteBuf, DeleteImage> CODEC = StreamCodec.composite(
-				ByteBufCodecs.stringUtf8(64), DeleteImage::imageId,
-				DeleteImage::new
+		public static final StreamCodec<ByteBuf, @NonNull DeleteImage> CODEC = StreamCodec.composite(
+				ByteBufCodecs.stringUtf8(64), value -> value.imageId(),
+				imageId -> new DeleteImage(Objects.requireNonNull(imageId))
 		);
 
 		@Override
@@ -125,13 +130,13 @@ public final class ImagePayloads {
 
 	public record RenameImage(String imageId, String name) implements CustomPacketPayload {
 
-		public static final CustomPacketPayload.Type<RenameImage> TYPE =
+		public static final CustomPacketPayload.Type<@NonNull RenameImage> TYPE =
 				new CustomPacketPayload.Type<>(ImageDisplay.id("rename_image"));
 
-		public static final StreamCodec<ByteBuf, RenameImage> CODEC = StreamCodec.composite(
-				ByteBufCodecs.stringUtf8(64), RenameImage::imageId,
-				ByteBufCodecs.stringUtf8(256), RenameImage::name,
-				RenameImage::new
+		public static final StreamCodec<ByteBuf, @NonNull RenameImage> CODEC = StreamCodec.composite(
+				ByteBufCodecs.stringUtf8(64), value -> value.imageId(),
+				ByteBufCodecs.stringUtf8(256), value -> value.name(),
+				(imageId, name) -> new RenameImage(Objects.requireNonNull(imageId), Objects.requireNonNull(name))
 		);
 
 		@Override
@@ -146,13 +151,13 @@ public final class ImagePayloads {
 	 */
 	public record ReportFrames(String imageId, int frames) implements CustomPacketPayload {
 
-		public static final CustomPacketPayload.Type<ReportFrames> TYPE =
+		public static final CustomPacketPayload.Type<@NonNull ReportFrames> TYPE =
 				new CustomPacketPayload.Type<>(ImageDisplay.id("report_frames"));
 
-		public static final StreamCodec<ByteBuf, ReportFrames> CODEC = StreamCodec.composite(
-				ByteBufCodecs.stringUtf8(64), ReportFrames::imageId,
-				ByteBufCodecs.VAR_INT, ReportFrames::frames,
-				ReportFrames::new
+		public static final StreamCodec<ByteBuf, @NonNull ReportFrames> CODEC = StreamCodec.composite(
+				ByteBufCodecs.stringUtf8(64), value -> value.imageId(),
+				ByteBufCodecs.VAR_INT, value -> value.frames(),
+				(imageId, frames) -> new ReportFrames(Objects.requireNonNull(imageId), frames)
 		);
 
 		@Override
@@ -165,17 +170,18 @@ public final class ImagePayloads {
 	public record UpdateEntity(int entityId, String imageId, float width, float height, byte flags,
 			float frameRate) implements CustomPacketPayload {
 
-		public static final CustomPacketPayload.Type<UpdateEntity> TYPE =
+		public static final CustomPacketPayload.Type<@NonNull UpdateEntity> TYPE =
 				new CustomPacketPayload.Type<>(ImageDisplay.id("update_entity"));
 
-		public static final StreamCodec<ByteBuf, UpdateEntity> CODEC = StreamCodec.composite(
-				ByteBufCodecs.VAR_INT, UpdateEntity::entityId,
-				ByteBufCodecs.stringUtf8(64), UpdateEntity::imageId,
-				ByteBufCodecs.FLOAT, UpdateEntity::width,
-				ByteBufCodecs.FLOAT, UpdateEntity::height,
-				ByteBufCodecs.BYTE, UpdateEntity::flags,
-				ByteBufCodecs.FLOAT, UpdateEntity::frameRate,
-				UpdateEntity::new
+		public static final StreamCodec<ByteBuf, @NonNull UpdateEntity> CODEC = StreamCodec.composite(
+				ByteBufCodecs.VAR_INT, value -> value.entityId(),
+				ByteBufCodecs.stringUtf8(64), value -> value.imageId(),
+				ByteBufCodecs.FLOAT, value -> value.width(),
+				ByteBufCodecs.FLOAT, value -> value.height(),
+				ByteBufCodecs.BYTE, value -> value.flags(),
+				ByteBufCodecs.FLOAT, value -> value.frameRate(),
+				(entityId, imageId, width, height, flags, frameRate) ->
+						new UpdateEntity(entityId, Objects.requireNonNull(imageId), width, height, flags, frameRate)
 		);
 
 		@Override
@@ -187,13 +193,13 @@ public final class ImagePayloads {
 	/** Binds a picture to the item in the given inventory slot; an empty image id clears it. */
 	public record BindItem(int slot, String imageId) implements CustomPacketPayload {
 
-		public static final CustomPacketPayload.Type<BindItem> TYPE =
+		public static final CustomPacketPayload.Type<@NonNull BindItem> TYPE =
 				new CustomPacketPayload.Type<>(ImageDisplay.id("bind_item"));
 
-		public static final StreamCodec<ByteBuf, BindItem> CODEC = StreamCodec.composite(
-				ByteBufCodecs.VAR_INT, BindItem::slot,
-				ByteBufCodecs.stringUtf8(64), BindItem::imageId,
-				BindItem::new
+		public static final StreamCodec<ByteBuf, @NonNull BindItem> CODEC = StreamCodec.composite(
+				ByteBufCodecs.VAR_INT, value -> value.slot(),
+				ByteBufCodecs.stringUtf8(64), value -> value.imageId(),
+				(slot, imageId) -> new BindItem(slot, Objects.requireNonNull(imageId))
 		);
 
 		@Override
@@ -207,13 +213,16 @@ public final class ImagePayloads {
 	/** The whole library, without pixels, newest first. */
 	public record ImageList(List<ImageMeta> images) implements CustomPacketPayload {
 
-		public static final CustomPacketPayload.Type<ImageList> TYPE =
+		public static final CustomPacketPayload.Type<@NonNull ImageList> TYPE =
 				new CustomPacketPayload.Type<>(ImageDisplay.id("image_list"));
 
-		public static final StreamCodec<ByteBuf, ImageList> CODEC = StreamCodec.composite(
-				ByteBufCodecs.<ImageMeta>list(ImageStore.MAX_IMAGES).apply(ImageMeta.STREAM_CODEC),
-				ImageList::images,
-				ImageList::new
+		@SuppressWarnings("null")
+		public static final StreamCodec<ByteBuf, @NonNull ImageList> CODEC = StreamCodec.composite(
+				ByteBufCodecs.<@NonNull ByteBuf, @NonNull ImageMeta>list(ImageStore.MAX_IMAGES)
+						.apply(ImageMeta.STREAM_CODEC.map(Objects::requireNonNull, value -> value))
+						.map(images -> Objects.requireNonNull(List.copyOf(images)), value -> value),
+				value -> value.images(),
+				images -> new ImageList(Objects.requireNonNull(List.copyOf(images)))
 		);
 
 		@Override
@@ -225,13 +234,13 @@ public final class ImagePayloads {
 	/** The bytes of one picture, exactly as they were uploaded. */
 	public record ImageData(String imageId, byte[] data) implements CustomPacketPayload {
 
-		public static final CustomPacketPayload.Type<ImageData> TYPE =
+		public static final CustomPacketPayload.Type<@NonNull ImageData> TYPE =
 				new CustomPacketPayload.Type<>(ImageDisplay.id("image_data"));
 
-		public static final StreamCodec<ByteBuf, ImageData> CODEC = StreamCodec.composite(
-				ByteBufCodecs.stringUtf8(64), ImageData::imageId,
-				ByteBufCodecs.byteArray(ImageStore.MAX_IMAGE_BYTES), ImageData::data,
-				ImageData::new
+		public static final StreamCodec<ByteBuf, @NonNull ImageData> CODEC = StreamCodec.composite(
+				ByteBufCodecs.stringUtf8(64), value -> value.imageId(),
+				ByteBufCodecs.byteArray(ImageStore.MAX_IMAGE_BYTES), value -> value.data(),
+				(imageId, data) -> new ImageData(Objects.requireNonNull(imageId), Objects.requireNonNull(data))
 		);
 
 		@Override
@@ -243,12 +252,12 @@ public final class ImagePayloads {
 	/** A picture was deleted from the library. */
 	public record ImageRemoved(String imageId) implements CustomPacketPayload {
 
-		public static final CustomPacketPayload.Type<ImageRemoved> TYPE =
+		public static final CustomPacketPayload.Type<@NonNull ImageRemoved> TYPE =
 				new CustomPacketPayload.Type<>(ImageDisplay.id("image_removed"));
 
-		public static final StreamCodec<ByteBuf, ImageRemoved> CODEC = StreamCodec.composite(
-				ByteBufCodecs.stringUtf8(64), ImageRemoved::imageId,
-				ImageRemoved::new
+		public static final StreamCodec<ByteBuf, @NonNull ImageRemoved> CODEC = StreamCodec.composite(
+				ByteBufCodecs.stringUtf8(64), value -> value.imageId(),
+				imageId -> new ImageRemoved(Objects.requireNonNull(imageId))
 		);
 
 		@Override
@@ -260,14 +269,14 @@ public final class ImagePayloads {
 	/** Tells the client to open one of the image screens. */
 	public record OpenGui(int mode, int entityId, int slot) implements CustomPacketPayload {
 
-		public static final CustomPacketPayload.Type<OpenGui> TYPE =
+		public static final CustomPacketPayload.Type<@NonNull OpenGui> TYPE =
 				new CustomPacketPayload.Type<>(ImageDisplay.id("open_gui"));
 
-		public static final StreamCodec<ByteBuf, OpenGui> CODEC = StreamCodec.composite(
-				ByteBufCodecs.VAR_INT, OpenGui::mode,
-				ByteBufCodecs.VAR_INT, OpenGui::entityId,
-				ByteBufCodecs.VAR_INT, OpenGui::slot,
-				OpenGui::new
+		public static final StreamCodec<ByteBuf, @NonNull OpenGui> CODEC = StreamCodec.composite(
+				ByteBufCodecs.VAR_INT, value -> value.mode(),
+				ByteBufCodecs.VAR_INT, value -> value.entityId(),
+				ByteBufCodecs.VAR_INT, value -> value.slot(),
+				(mode, entityId, slot) -> new OpenGui(mode, entityId, slot)
 		);
 
 		@Override

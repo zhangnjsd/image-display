@@ -17,12 +17,15 @@ import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import org.jetbrains.annotations.Nullable;
 import org.joml.Vector3fc;
+import org.jspecify.annotations.NonNull;
+import org.jspecify.annotations.NullMarked;
+import org.jspecify.annotations.Nullable;
 import shizuku.image_display.image.ImageMeta;
 import shizuku.image_display.network.ImagePayloads;
 import shizuku.image_display.network.ServerNetworking;
 
+import java.util.Objects;
 import java.util.UUID;
 
 /**
@@ -32,6 +35,7 @@ import java.util.UUID;
  * shadow, interpolation) is inherited unchanged. On top of that the entity carries the image id
  * and its own size, which the client renderer turns into a textured quad.
  */
+@NullMarked
 public class ImageDisplayEntity extends Display {
 
 	public static final float MIN_SIZE = 0.05F;
@@ -44,7 +48,8 @@ public class ImageDisplayEntity extends Display {
 	public static final byte FLAG_DOUBLE_SIDED = 2;
 	public static final byte FLAG_ANIMATED = 4;
 
-	private static final EntityDataAccessor<String> DATA_IMAGE_ID =
+	@SuppressWarnings("null")
+	private static final EntityDataAccessor<@NonNull String> DATA_IMAGE_ID =
 			SynchedEntityData.defineId(ImageDisplayEntity.class, EntityDataSerializers.STRING);
 	private static final EntityDataAccessor<Float> DATA_IMAGE_WIDTH =
 			SynchedEntityData.defineId(ImageDisplayEntity.class, EntityDataSerializers.FLOAT);
@@ -112,7 +117,8 @@ public class ImageDisplayEntity extends Display {
 	}
 
 	public void setImageId(@Nullable String id) {
-		this.entityData.set(DATA_IMAGE_ID, id == null ? "" : id);
+		String imageId = id == null ? "" : id;
+		this.entityData.set(DATA_IMAGE_ID, imageId);
 	}
 
 	public void setSize(float width, float height) {
@@ -215,6 +221,12 @@ public class ImageDisplayEntity extends Display {
 	}
 
 	@Override
+	protected void updateRenderSubState(boolean shouldInterpolate, float progress) {
+		// The picture is read from the entity data by the renderer every frame, so there is no
+		// separate sub-state to refresh here.
+	}
+
+	@Override
 	protected void addAdditionalSaveData(ValueOutput output) {
 		super.addAdditionalSaveData(output);
 		output.putString("image_id", this.getImageId());
@@ -223,8 +235,9 @@ public class ImageDisplayEntity extends Display {
 		output.putByte("flags", this.getFlags());
 		output.putFloat("frame_rate", this.getFrameRate());
 
-		if (this.owner != null) {
-			output.store("owner", UUIDUtil.CODEC, this.owner);
+		UUID owner = this.owner;
+		if (owner != null) {
+			output.store("owner", UUIDUtil.CODEC, Objects.requireNonNull(owner));
 		}
 	}
 

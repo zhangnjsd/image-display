@@ -22,13 +22,6 @@
 			"shizuku.image_display.client.ImageDisplayClient"
 		]
 	},
-	"mixins": [
-		"image-display.mixins.json",
-		{
-			"config": "image-display.client.mixins.json",
-			"environment": "client"
-		}
-	],
 	"depends": {
 		"fabricloader": ">=0.20.1",
 		"minecraft": ">=26.3",

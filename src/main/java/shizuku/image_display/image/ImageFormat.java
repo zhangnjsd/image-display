@@ -1,6 +1,9 @@
 package shizuku.image_display.image;
 
-import org.jetbrains.annotations.Nullable;
+import org.jspecify.annotations.NullMarked;
+import org.jspecify.annotations.Nullable;
+
+import java.util.Objects;
 
 /**
  * The image file formats the mod can store.
@@ -8,6 +11,7 @@ import org.jetbrains.annotations.Nullable;
  * <p>The server never decodes pixels: it only sniffs the file header so it can reject files that
  * are not images and record the pixel size of the ones it accepts. Clients do the real decoding.
  */
+@NullMarked
 public enum ImageFormat {
 	PNG("png"),
 	JPEG("jpg"),
@@ -22,7 +26,8 @@ public enum ImageFormat {
 	}
 
 	public static final com.mojang.serialization.Codec<ImageFormat> CODEC =
-			com.mojang.serialization.Codec.STRING.xmap(ImageFormat::byName, ImageFormat::name);
+			com.mojang.serialization.Codec.STRING.xmap(name -> ImageFormat.byName(Objects.requireNonNull(name)),
+					format -> Objects.requireNonNull(format).name());
 
 	public static ImageFormat byName(String name) {
 		for (ImageFormat format : values()) {
@@ -44,12 +49,12 @@ public enum ImageFormat {
 
 	public static ImageFormat byId(int id) {
 		ImageFormat[] values = values();
-		return id >= 0 && id < values.length ? values[id] : PNG;
+		return id >= 0 && id < values.length ? Objects.requireNonNull(values[id]) : PNG;
 	}
 
 	/** Sniffs the format from the leading bytes, or returns {@code null} when nothing matches. */
 	public static @Nullable ImageFormat sniff(byte[] data) {
-		if (startsWith(data, 0x89, 'P', 'N', 'G', 0x0D, 0x0A, 0x1A, 0x0A)) {
+		if (startsWith(data, 0, 0x89, 'P', 'N', 'G', 0x0D, 0x0A, 0x1A, 0x0A)) {
 			return PNG;
 		}
 
@@ -57,16 +62,16 @@ public enum ImageFormat {
 			return JPEG;
 		}
 
-		if (startsWith(data, 'G', 'I', 'F', '8', '7', 'a') || startsWith(data, 'G', 'I', 'F', '8', '9', 'a')) {
+		if (startsWith(data, 0, 'G', 'I', 'F', '8', '7', 'a') || startsWith(data, 0, 'G', 'I', 'F', '8', '9', 'a')) {
 			return GIF;
 		}
 
-		if (data.length >= 12 && startsWith(data, 'R', 'I', 'F', 'F') && u8(data, 8) == 'W' && u8(data, 9) == 'E'
+		if (data.length >= 12 && startsWith(data, 0, 'R', 'I', 'F', 'F') && u8(data, 8) == 'W' && u8(data, 9) == 'E'
 				&& u8(data, 10) == 'B' && u8(data, 11) == 'P') {
 			return WEBP;
 		}
 
-		if (startsWith(data, 'B', 'M') && data.length >= 26) {
+		if (startsWith(data, 0, 'B', 'M') && data.length >= 26) {
 			return BMP;
 		}
 
@@ -142,12 +147,12 @@ public enum ImageFormat {
 		int fourCc = be32(data, 12);
 
 		if (fourCc == fourCc('V', 'P', '8', ' ')) {
-			// Lossy: the key frame starts at offset 20 with the 0x9D 0x01 0x2A start code.
-			if (u8(data, 20) != 0x9D || u8(data, 21) != 0x01 || u8(data, 22) != 0x2A) {
+			// Lossy: a three byte frame tag, then the 0x9D 0x01 0x2A start code, then the size.
+			if (u8(data, 23) != 0x9D || u8(data, 24) != 0x01 || u8(data, 25) != 0x2A) {
 				return null;
 			}
 
-			return new int[]{le16(data, 23) & 0x3FFF, le16(data, 25) & 0x3FFF};
+			return new int[]{le16(data, 26) & 0x3FFF, le16(data, 28) & 0x3FFF};
 		}
 
 		if (fourCc == fourCc('V', 'P', '8', 'L')) {
@@ -166,10 +171,6 @@ public enum ImageFormat {
 		}
 
 		return null;
-	}
-
-	private static boolean startsWith(byte[] data, int... bytes) {
-		return startsWith(data, 0, bytes);
 	}
 
 	private static boolean startsWith(byte[] data, int offset, int... bytes) {

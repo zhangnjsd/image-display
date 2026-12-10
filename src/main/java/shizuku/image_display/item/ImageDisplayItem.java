@@ -18,7 +18,8 @@ import net.minecraft.world.item.component.TooltipDisplay;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
-import org.jetbrains.annotations.Nullable;
+import org.jspecify.annotations.NullMarked;
+import org.jspecify.annotations.Nullable;
 import shizuku.image_display.ModContent;
 import shizuku.image_display.entity.ImageDisplayEntity;
 import shizuku.image_display.image.ImageMeta;
@@ -26,12 +27,14 @@ import shizuku.image_display.image.ImageStore;
 import shizuku.image_display.network.ImagePayloads;
 import shizuku.image_display.network.ServerNetworking;
 
+import java.util.Objects;
 import java.util.function.Consumer;
 
 /**
  * Places an {@link ImageDisplayEntity}. Right-clicking in the air, or sneaking while right-clicking
  * a block, opens the picture picker for the held stack instead.
  */
+@NullMarked
 public class ImageDisplayItem extends Item {
 
 	public static final int OFF_HAND_SLOT = 40;
@@ -65,7 +68,7 @@ public class ImageDisplayItem extends Item {
 		}
 
 		ItemStack stack = context.getItemInHand();
-		String imageId = stack.get(ModContent.IMAGE_ID);
+		@Nullable String imageId = stack.get(ModContent.IMAGE_ID);
 		ImageMeta meta = imageId == null ? null : ImageStore.get(server).get(imageId);
 
 		ImageDisplayEntity entity = new ImageDisplayEntity(ModContent.IMAGE_DISPLAY_ENTITY, level);
@@ -117,10 +120,9 @@ public class ImageDisplayItem extends Item {
 	}
 
 	@Override
-	@SuppressWarnings("deprecation")
 	public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay display,
 			Consumer<Component> builder, TooltipFlag flag) {
-		String imageId = stack.get(ModContent.IMAGE_ID);
+		@Nullable String imageId = stack.get(ModContent.IMAGE_ID);
 		builder.accept(imageId == null
 				? Component.translatable("image_display.tooltip.unbound")
 				: Component.translatable("image_display.tooltip.bound", shortId(imageId)));
@@ -128,6 +130,6 @@ public class ImageDisplayItem extends Item {
 	}
 
 	private static String shortId(@Nullable String id) {
-		return id == null ? "" : id.substring(0, 8);
+		return id == null ? "" : Objects.requireNonNull(id.substring(0, 8));
 	}
 }

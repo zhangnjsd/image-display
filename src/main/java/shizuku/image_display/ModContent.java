@@ -13,15 +13,21 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import org.jspecify.annotations.NonNull;
+import org.jspecify.annotations.NullMarked;
 import shizuku.image_display.entity.ImageDisplayEntity;
 import shizuku.image_display.item.ImageDisplayItem;
 
 /** The registry objects of the mod: one entity type, one item and one data component. */
+@NullMarked
 public final class ModContent {
 
-	public static final ResourceKey<EntityType<?>> IMAGE_DISPLAY_ENTITY_KEY =
+	@SuppressWarnings("null")
+	public static final ResourceKey<@NonNull EntityType<?>> IMAGE_DISPLAY_ENTITY_KEY =
 			ResourceKey.create(Registries.ENTITY_TYPE, ImageDisplay.id("image_display"));
 
+	@SuppressWarnings("null")
 	public static final EntityType<ImageDisplayEntity> IMAGE_DISPLAY_ENTITY = Registry.register(
 			BuiltInRegistries.ENTITY_TYPE,
 			IMAGE_DISPLAY_ENTITY_KEY,
@@ -33,9 +39,11 @@ public final class ModContent {
 					.build(IMAGE_DISPLAY_ENTITY_KEY)
 	);
 
-	public static final ResourceKey<Item> IMAGE_DISPLAY_ITEM_KEY =
+	@SuppressWarnings("null")
+	public static final ResourceKey<@NonNull Item> IMAGE_DISPLAY_ITEM_KEY =
 			ResourceKey.create(Registries.ITEM, ImageDisplay.id("image_display"));
 
+	@SuppressWarnings("null")
 	public static final Item IMAGE_DISPLAY_ITEM = Registry.register(
 			BuiltInRegistries.ITEM,
 			IMAGE_DISPLAY_ITEM_KEY,
@@ -43,7 +51,8 @@ public final class ModContent {
 	);
 
 	/** The id of the image bound to an {@link ImageDisplayItem} stack. */
-	public static final DataComponentType<String> IMAGE_ID = Registry.register(
+	@SuppressWarnings("null")
+	public static final DataComponentType<@NonNull String> IMAGE_ID = Registry.register(
 			BuiltInRegistries.DATA_COMPONENT_TYPE,
 			ImageDisplay.id("image_id"),
 			DataComponentType.<String>builder()
@@ -61,6 +70,6 @@ public final class ModContent {
 				Identifier.withDefaultNamespace("tools_and_utilities"));
 
 		CreativeModeTabEvents.modifyOutputEvent(toolsTab).register(output ->
-				output.add(IMAGE_DISPLAY_ITEM, CreativeModeTab.TabVisibility.PARENT_AND_SEARCH_TABS));
+				output.accept(new ItemStack(IMAGE_DISPLAY_ITEM), CreativeModeTab.TabVisibility.PARENT_AND_SEARCH_TABS));
 	}
 }

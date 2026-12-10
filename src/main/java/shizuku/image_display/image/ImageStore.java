@@ -7,7 +7,8 @@ import net.minecraft.util.datafix.DataFixTypes;
 import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.level.saveddata.SavedDataType;
 import net.minecraft.world.level.storage.LevelResource;
-import org.jetbrains.annotations.Nullable;
+import org.jspecify.annotations.NullMarked;
+import org.jspecify.annotations.Nullable;
 import shizuku.image_display.ImageDisplay;
 
 import java.io.IOException;
@@ -18,6 +19,7 @@ import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.UUID;
 
 /**
@@ -27,6 +29,7 @@ import java.util.UUID;
  *
  * <p>Only the server touches this class. Clients receive images through {@code ImageData} payloads.
  */
+@NullMarked
 public class ImageStore extends SavedData {
 
 	public static final int MAX_IMAGE_BYTES = 16 * 1024 * 1024;
@@ -35,7 +38,7 @@ public class ImageStore extends SavedData {
 	public static final long MAX_TOTAL_BYTES = 512L * 1024 * 1024;
 
 	private static final Codec<ImageStore> CODEC = Codec.list(ImageMeta.CODEC)
-			.xmap(ImageStore::fromList, ImageStore::toList);
+			.xmap(list -> fromList(Objects.requireNonNull(List.copyOf(list))), store -> store.toList());
 
 	private static final SavedDataType<ImageStore> TYPE = new SavedDataType<>(
 			ImageDisplay.id("images"), ImageStore::new, CODEC, DataFixTypes.LEVEL);
@@ -59,7 +62,7 @@ public class ImageStore extends SavedData {
 	}
 
 	private List<ImageMeta> toList() {
-		return List.copyOf(this.images.values());
+		return Objects.requireNonNull(List.copyOf(this.images.values()));
 	}
 
 	/** Thrown when an upload breaks one of the library limits. The message is a translation key. */
@@ -87,7 +90,7 @@ public class ImageStore extends SavedData {
 
 	public List<ImageMeta> list() {
 		List<ImageMeta> result = new ArrayList<>(this.images.values());
-		result.sort(Comparator.comparingLong(ImageMeta::createdAt).reversed());
+		result.sort(Comparator.comparingLong((ImageMeta meta) -> meta.createdAt()).reversed());
 		return result;
 	}
 
@@ -122,7 +125,7 @@ public class ImageStore extends SavedData {
 	 * @throws IOException       when the file cannot be written
 	 */
 	public ImageMeta add(String name, String uploader, byte[] data) throws RejectedException, IOException {
-		return this.add(UUID.randomUUID().toString(), name, uploader, data);
+		return this.add(Objects.requireNonNull(UUID.randomUUID().toString()), name, uploader, data);
 	}
 
 	/**
