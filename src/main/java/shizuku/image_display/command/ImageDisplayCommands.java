@@ -51,6 +51,7 @@ public final class ImageDisplayCommands {
             new SimpleCommandExceptionType(Component.translatable("image_display.message.unknown_billboard"));
 
     /** The names the vanilla billboard constraint is stored under, which the command takes. */
+    @SuppressWarnings("null")
     private static final List<String> BILLBOARD_MODES = Arrays.stream(Display.BillboardConstraints.values())
             .map(Display.BillboardConstraints::getSerializedName)
             .toList();

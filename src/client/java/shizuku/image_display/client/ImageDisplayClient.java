@@ -22,7 +22,6 @@ import java.util.Objects;
  */
 public class ImageDisplayClient implements ClientModInitializer {
 
-    @SuppressWarnings("null")
     private static final KeyMapping.@NonNull Category CATEGORY =
             Objects.requireNonNull(KeyMapping.Category.register(ImageDisplay.id("image_display")));
 

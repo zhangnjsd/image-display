@@ -25,6 +25,7 @@ public enum ImageFormat {
         this.extension = extension;
     }
 
+    @SuppressWarnings("null")
     public static final com.mojang.serialization.Codec<ImageFormat> CODEC =
             com.mojang.serialization.Codec.STRING.xmap(name -> ImageFormat.byName(Objects.requireNonNull(name)),
                     format -> Objects.requireNonNull(format).name());

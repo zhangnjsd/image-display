@@ -37,6 +37,7 @@ public class ImageStore extends SavedData {
     public static final int MAX_IMAGES = 512;
     public static final long MAX_TOTAL_BYTES = 512L * 1024 * 1024;
 
+    @SuppressWarnings("null")
     private static final Codec<ImageStore> CODEC = Codec.list(ImageMeta.CODEC)
             .xmap(list -> fromList(Objects.requireNonNull(List.copyOf(list))), store -> store.toList());
 

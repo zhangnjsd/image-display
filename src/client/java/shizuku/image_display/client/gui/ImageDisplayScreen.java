@@ -262,6 +262,7 @@ public class ImageDisplayScreen extends Screen {
         this.previewHeight = Math.max(MIN_PREVIEW, this.rightHeight - 3 * 10 - 6);
     }
 
+    @SuppressWarnings("null")
     private void initEntityPanel() {
         int x = this.rightX;
         int y = this.rightY;
