@@ -11,18 +11,18 @@ import shizuku.image_display.network.ImagePayloads;
  */
 public final class ImageScreens {
 
-	private ImageScreens() {
-	}
+    private ImageScreens() {
+    }
 
-	/**
-	 * Opens the picture screen on the client.
-	 *
-	 * @param mode     {@link ImagePayloads#MODE_LIBRARY}, {@link ImagePayloads#MODE_ENTITY} or
-	 *                 {@link ImagePayloads#MODE_ITEM}
-	 * @param entityId the entity to edit in entity mode, ignored otherwise
-	 * @param slot     the inventory slot of the item to bind in item mode, ignored otherwise
-	 */
-	public static void open(int mode, int entityId, int slot) {
-		Minecraft.getInstance().gui.setScreen(new ImageDisplayScreen(mode, entityId, slot));
-	}
+    /**
+     * Opens the picture screen on the client.
+     *
+     * @param mode     {@link ImagePayloads#MODE_LIBRARY}, {@link ImagePayloads#MODE_ENTITY} or
+     *                 {@link ImagePayloads#MODE_ITEM}
+     * @param entityId the entity to edit in entity mode, ignored otherwise
+     * @param slot     the inventory slot of the item to bind in item mode, ignored otherwise
+     */
+    public static void open(int mode, int entityId, int slot) {
+        Minecraft.getInstance().gui.setScreen(new ImageDisplayScreen(mode, entityId, slot));
+    }
 }

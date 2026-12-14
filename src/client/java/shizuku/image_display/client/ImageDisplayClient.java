@@ -22,28 +22,28 @@ import java.util.Objects;
  */
 public class ImageDisplayClient implements ClientModInitializer {
 
-	@SuppressWarnings("null")
-	private static final KeyMapping.@NonNull Category CATEGORY =
-			Objects.requireNonNull(KeyMapping.Category.register(ImageDisplay.id("image_display")));
+    @SuppressWarnings("null")
+    private static final KeyMapping.@NonNull Category CATEGORY =
+            Objects.requireNonNull(KeyMapping.Category.register(ImageDisplay.id("image_display")));
 
-	private static final KeyMapping OPEN_LIBRARY = KeyMappingHelper.registerKeyMapping(
-			new KeyMapping("key.image-display.open_library", InputConstants.KEY_I, CATEGORY));
+    private static final KeyMapping OPEN_LIBRARY = KeyMappingHelper.registerKeyMapping(
+            new KeyMapping("key.image-display.open_library", InputConstants.KEY_I, CATEGORY));
 
-	@Override
-	@SuppressWarnings("deprecation")
-	public void onInitializeClient() {
-		EntityRendererRegistry.register(ModContent.IMAGE_DISPLAY_ENTITY, ImageDisplayRenderer::new);
-		ClientNetworking.register();
-		ClientTickEvents.END_CLIENT_TICK.register(ImageDisplayClient::onEndTick);
-	}
+    @Override
+    @SuppressWarnings("deprecation")
+    public void onInitializeClient() {
+        EntityRendererRegistry.register(ModContent.IMAGE_DISPLAY_ENTITY, ImageDisplayRenderer::new);
+        ClientNetworking.register();
+        ClientTickEvents.END_CLIENT_TICK.register(ImageDisplayClient::onEndTick);
+    }
 
-	private static void onEndTick(Minecraft client) {
-		while (OPEN_LIBRARY.consumeClick()) {
-			// Vanilla only counts key presses while no screen is open, so typing the key in chat does
-			// nothing; the player check covers the moments before a world has a player in it.
-			if (client.player != null && client.gui.screen() == null) {
-				ImageScreens.open(ImagePayloads.MODE_LIBRARY, 0, 0);
-			}
-		}
-	}
+    private static void onEndTick(Minecraft client) {
+        while (OPEN_LIBRARY.consumeClick()) {
+            // Vanilla only counts key presses while no screen is open, so typing the key in chat does
+            // nothing; the player check covers the moments before a world has a player in it.
+            if (client.player != null && client.gui.screen() == null) {
+                ImageScreens.open(ImagePayloads.MODE_LIBRARY, 0, 0);
+            }
+        }
+    }
 }

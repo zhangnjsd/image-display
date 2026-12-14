@@ -16,21 +16,21 @@ import shizuku.image_display.network.ServerNetworking;
  */
 public class ImageDisplay implements ModInitializer {
 
-	public static final String MOD_ID = "image-display";
+    public static final String MOD_ID = "image-display";
 
-	public static final Logger LOGGER = LoggerFactory.getLogger(MOD_ID);
+    public static final Logger LOGGER = LoggerFactory.getLogger(MOD_ID);
 
-	@Override
-	public void onInitialize() {
-		ModContent.register();
-		ImagePayloads.register();
-		ServerNetworking.register();
+    @Override
+    public void onInitialize() {
+        ModContent.register();
+        ImagePayloads.register();
+        ServerNetworking.register();
 
-		CommandRegistrationCallback.EVENT.register(
-				(dispatcher, registryAccess, environment) -> ImageDisplayCommands.register(dispatcher));
-	}
+        CommandRegistrationCallback.EVENT.register(
+                (dispatcher, registryAccess, environment) -> ImageDisplayCommands.register(dispatcher));
+    }
 
-	public static @NonNull Identifier id(@NonNull String path) {
-		return Identifier.fromNamespaceAndPath(MOD_ID, path);
-	}
+    public static @NonNull Identifier id(@NonNull String path) {
+        return Identifier.fromNamespaceAndPath(MOD_ID, path);
+    }
 }
