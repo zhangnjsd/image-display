@@ -37,99 +37,99 @@ import java.util.function.Consumer;
 @NullMarked
 public class ImageDisplayItem extends Item {
 
-	public static final int OFF_HAND_SLOT = 40;
+    public static final int OFF_HAND_SLOT = 40;
 
-	public ImageDisplayItem(Properties properties) {
-		super(properties);
-	}
+    public ImageDisplayItem(Properties properties) {
+        super(properties);
+    }
 
-	@Override
-	public InteractionResult useOn(UseOnContext context) {
-		Player player = context.getPlayer();
+    @Override
+    public InteractionResult useOn(UseOnContext context) {
+        Player player = context.getPlayer();
 
-		if (player != null && player.isShiftKeyDown()) {
-			if (!context.getLevel().isClientSide()) {
-				ServerNetworking.sendOpenGui((ServerPlayer) player, ImagePayloads.MODE_ITEM, 0,
-						slotOf(player, context.getHand()));
-			}
+        if (player != null && player.isShiftKeyDown()) {
+            if (!context.getLevel().isClientSide()) {
+                ServerNetworking.sendOpenGui((ServerPlayer) player, ImagePayloads.MODE_ITEM, 0,
+                        slotOf(player, context.getHand()));
+            }
 
-			return InteractionResult.SUCCESS;
-		}
+            return InteractionResult.SUCCESS;
+        }
 
-		if (context.getLevel().isClientSide()) {
-			return InteractionResult.SUCCESS;
-		}
+        if (context.getLevel().isClientSide()) {
+            return InteractionResult.SUCCESS;
+        }
 
-		Level level = context.getLevel();
-		MinecraftServer server = level.getServer();
+        Level level = context.getLevel();
+        MinecraftServer server = level.getServer();
 
-		if (server == null) {
-			return InteractionResult.FAIL;
-		}
+        if (server == null) {
+            return InteractionResult.FAIL;
+        }
 
-		ItemStack stack = context.getItemInHand();
-		@Nullable String imageId = stack.get(ModContent.IMAGE_ID);
-		ImageMeta meta = imageId == null ? null : ImageStore.get(server).get(imageId);
+        ItemStack stack = context.getItemInHand();
+        @Nullable String imageId = stack.get(ModContent.IMAGE_ID);
+        ImageMeta meta = imageId == null ? null : ImageStore.get(server).get(imageId);
 
-		ImageDisplayEntity entity = new ImageDisplayEntity(ModContent.IMAGE_DISPLAY_ENTITY, level);
-		entity.applyImage(meta, 1.0F);
+        ImageDisplayEntity entity = new ImageDisplayEntity(ModContent.IMAGE_DISPLAY_ENTITY, level);
+        entity.applyImage(meta, 1.0F);
 
-		BlockPos clicked = context.getClickedPos();
-		Vec3 pos = Vec3.atCenterOf(clicked.relative(context.getClickedFace()));
+        BlockPos clicked = context.getClickedPos();
+        Vec3 pos = Vec3.atCenterOf(clicked.relative(context.getClickedFace()));
 
-		if (context.getClickedFace() == Direction.UP) {
-			// Stand the picture on the block instead of sinking its lower half into it.
-			pos = pos.add(0.0, entity.getImageHeight() * 0.5F, 0.0);
-		}
+        if (context.getClickedFace() == Direction.UP) {
+            // Stand the picture on the block instead of sinking its lower half into it.
+            pos = pos.add(0.0, entity.getImageHeight() * 0.5F, 0.0);
+        }
 
-		entity.setPos(pos.x, pos.y, pos.z);
+        entity.setPos(pos.x, pos.y, pos.z);
 
-		if (player != null) {
-			// The picture's front faces the player who placed it.
-			entity.setYRot(player.getYRot() + 180.0F);
-			entity.setOwner(player.getUUID());
-		}
+        if (player != null) {
+            // The picture's front faces the player who placed it.
+            entity.setYRot(player.getYRot() + 180.0F);
+            entity.setOwner(player.getUUID());
+        }
 
-		level.addFreshEntity(entity);
-		level.playSound(null, pos.x, pos.y, pos.z, SoundEvents.ITEM_FRAME_PLACE, SoundSource.BLOCKS, 1.0F, 1.0F);
+        level.addFreshEntity(entity);
+        level.playSound(null, pos.x, pos.y, pos.z, SoundEvents.ITEM_FRAME_PLACE, SoundSource.BLOCKS, 1.0F, 1.0F);
 
-		if (player == null || !player.getAbilities().instabuild) {
-			stack.shrink(1);
-		}
+        if (player == null || !player.getAbilities().instabuild) {
+            stack.shrink(1);
+        }
 
-		return InteractionResult.SUCCESS;
-	}
+        return InteractionResult.SUCCESS;
+    }
 
-	@Override
-	public InteractionResult use(Level level, Player player, InteractionHand hand) {
-		if (!level.isClientSide()) {
-			ServerNetworking.sendOpenGui((ServerPlayer) player, ImagePayloads.MODE_ITEM, 0, slotOf(player, hand));
-		}
+    @Override
+    public InteractionResult use(Level level, Player player, InteractionHand hand) {
+        if (!level.isClientSide()) {
+            ServerNetworking.sendOpenGui((ServerPlayer) player, ImagePayloads.MODE_ITEM, 0, slotOf(player, hand));
+        }
 
-		return InteractionResult.SUCCESS;
-	}
+        return InteractionResult.SUCCESS;
+    }
 
-	/** The inventory slot of the given hand, which is what the picker writes its choice back to. */
-	public static int slotOf(Player player, InteractionHand hand) {
-		if (hand == InteractionHand.OFF_HAND) {
-			return OFF_HAND_SLOT;
-		}
+    /** The inventory slot of the given hand, which is what the picker writes its choice back to. */
+    public static int slotOf(Player player, InteractionHand hand) {
+        if (hand == InteractionHand.OFF_HAND) {
+            return OFF_HAND_SLOT;
+        }
 
-		Inventory inventory = player.getInventory();
-		return inventory.getSelectedSlot();
-	}
+        Inventory inventory = player.getInventory();
+        return inventory.getSelectedSlot();
+    }
 
-	@Override
-	public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay display,
-			Consumer<Component> builder, TooltipFlag flag) {
-		@Nullable String imageId = stack.get(ModContent.IMAGE_ID);
-		builder.accept(imageId == null
-				? Component.translatable("image_display.tooltip.unbound")
-				: Component.translatable("image_display.tooltip.bound", shortId(imageId)));
-		builder.accept(Component.translatable("image_display.tooltip.place_hint"));
-	}
+    @Override
+    public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay display,
+            Consumer<Component> builder, TooltipFlag flag) {
+        @Nullable String imageId = stack.get(ModContent.IMAGE_ID);
+        builder.accept(imageId == null
+                ? Component.translatable("image_display.tooltip.unbound")
+                : Component.translatable("image_display.tooltip.bound", shortId(imageId)));
+        builder.accept(Component.translatable("image_display.tooltip.place_hint"));
+    }
 
-	private static String shortId(@Nullable String id) {
-		return id == null ? "" : Objects.requireNonNull(id.substring(0, 8));
-	}
+    private static String shortId(@Nullable String id) {
+        return id == null ? "" : Objects.requireNonNull(id.substring(0, 8));
+    }
 }

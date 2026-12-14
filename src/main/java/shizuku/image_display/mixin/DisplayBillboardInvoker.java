@@ -15,9 +15,9 @@ import org.spongepowered.asm.mixin.gen.Invoker;
 @Mixin(Display.class)
 public interface DisplayBillboardInvoker {
 
-	@Invoker("setBillboardConstraints")
-	void imageDisplay$setBillboardConstraints(Display.BillboardConstraints constraints);
+    @Invoker("setBillboardConstraints")
+    void imageDisplay$setBillboardConstraints(Display.BillboardConstraints constraints);
 
-	@Invoker("getBillboardConstraints")
-	Display.BillboardConstraints imageDisplay$getBillboardConstraints();
+    @Invoker("getBillboardConstraints")
+    Display.BillboardConstraints imageDisplay$getBillboardConstraints();
 }

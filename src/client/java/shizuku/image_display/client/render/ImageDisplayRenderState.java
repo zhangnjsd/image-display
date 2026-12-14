@@ -10,39 +10,39 @@ import net.minecraft.client.renderer.entity.state.DisplayEntityRenderState;
  */
 public class ImageDisplayRenderState extends DisplayEntityRenderState {
 
-	/** The picture to show; empty when the entity has none. */
-	public String imageId = "";
+    /** The picture to show; empty when the entity has none. */
+    public String imageId = "";
 
-	/** Width of the quad in blocks. */
-	public float width = 1.0F;
+    /** Width of the quad in blocks. */
+    public float width = 1.0F;
 
-	/** Height of the quad in blocks. */
-	public float height = 1.0F;
+    /** Height of the quad in blocks. */
+    public float height = 1.0F;
 
-	/** Whether the picture ignores the light around it. */
-	public boolean emissive;
+    /** Whether the picture ignores the light around it. */
+    public boolean emissive;
 
-	/** Whether the back of the picture shows the picture again, mirrored. */
-	public boolean doubleSided;
+    /** Whether the back of the picture shows the picture again, mirrored. */
+    public boolean doubleSided;
 
-	/** Whether the frames of the picture follow each other. */
-	public boolean animated;
+    /** Whether the frames of the picture follow each other. */
+    public boolean animated;
 
-	/** Frames per second of the animation. */
-	public float frameRate;
+    /** Frames per second of the animation. */
+    public float frameRate;
 
-	/** The level's game time in ticks; it stops while the game is paused. */
-	public long gameTime;
+    /** The level's game time in ticks; it stops while the game is paused. */
+    public long gameTime;
 
-	/** How far the current tick has advanced, so the animation stays smooth between ticks. */
-	public float partialTick;
+    /** How far the current tick has advanced, so the animation stays smooth between ticks. */
+    public float partialTick;
 
-	/**
-	 * The base class only draws the display content when the state says it has one, and the
-	 * picture is not part of the vanilla display state.
-	 */
-	@Override
-	public boolean hasSubState() {
-		return true;
-	}
+    /**
+     * The base class only draws the display content when the state says it has one, and the
+     * picture is not part of the vanilla display state.
+     */
+    @Override
+    public boolean hasSubState() {
+        return true;
+    }
 }

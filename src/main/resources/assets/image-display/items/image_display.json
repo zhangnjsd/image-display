@@ -1,6 +1,6 @@
 {
-	"model": {
-		"type": "minecraft:model",
-		"model": "image-display:item/image_display"
-	}
+    "model": {
+        "type": "minecraft:model",
+        "model": "image-display:item/image_display"
+    }
 }
