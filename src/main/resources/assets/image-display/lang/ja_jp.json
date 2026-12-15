@@ -30,6 +30,7 @@
     "image_display.flag.emissive": "自発光",
     "image_display.flag.double_sided": "双面表示",
     "image_display.flag.animated": "アニメーションを再生",
+    "image_display.flag.open_ui": "右クリックで設定画面を開く",
 
     "image_display.upload.success": "画像「%s」がインポートされました",
     "image_display.upload.failed": "インポートに失敗しました：%s",

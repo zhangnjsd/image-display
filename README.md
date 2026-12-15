@@ -91,7 +91,7 @@ Delete, in the library screen or with `/idp delete`, removes the file and the li
 
 ## Entity Settings
 
-Right-click an entity to open "Image Display Settings". The screen is available to the player who placed the entity and to players with the gamemaster permission. The same values can be set with `/idp`.
+Right-click an entity to open "Image Display Settings". The screen is available to the player who placed the entity and to players with the gamemaster permission. The same values can be set with `/idp`. An entity whose `open_ui` is off, by `/summon` or by `/idp openUi`, does not open the screen, and the click passes through to whatever is behind it.
 
 | Setting | Values | Default | Effect |
 |---|---|---|---|
@@ -137,6 +137,7 @@ The id is shown in the library screen and by `/idp images`, where a click on it 
 | `double_sided` | boolean | true | The back shows the picture mirrored; when off nothing is drawn from behind |
 | `animated` | boolean | false | The frames of a multi-frame picture follow each other |
 | `frame_rate` | float | 10 | The speed of the animation in frames per second, from 0.1 to 60 |
+| `open_ui` | boolean | true | A right-click opens the settings screen; when off the click passes through to whatever is behind the entity |
 
 A size that is left out follows the picture's proportions: with neither value the picture is one block wide, with only `image_width` the height is derived from it, and with only `image_height` the width is derived from it. A picture that the library does not have is taken to be square. Sizes and frame rates outside their range are clamped.
 
@@ -169,6 +170,7 @@ All subcommands are registered under `/idp`.
 | `/idp fit <entity>` | Entity selector | Owner or level 2 | Keeps the width and restores the picture's proportions |
 | `/idp emissive <entity> <enabled>` | Entity selector, `true` or `false` | Owner or level 2 | Switches emissive |
 | `/idp doubleSided <entity> <enabled>` | Entity selector, `true` or `false` | Owner or level 2 | Switches double-sided |
+| `/idp openUi <entity> <enabled>` | Entity selector, `true` or `false` | Owner or level 2 | Switches whether a right-click opens the settings screen |
 | `/idp animate <entity> <enabled>` | Entity selector, `true` or `false` | Owner or level 2 | Switches the animation |
 | `/idp animate <entity> <enabled> <fps>` | Entity selector, `true` or `false`, frame rate | Owner or level 2 | Switches the animation and sets the frame rate |
 | `/idp billboard <entity> <mode>` | Entity selector, `fixed`, `vertical`, `horizontal` or `center` | Owner or level 2 | Sets how the picture turns towards the camera |
