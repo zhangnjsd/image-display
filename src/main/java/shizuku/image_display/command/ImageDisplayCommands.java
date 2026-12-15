@@ -117,11 +117,6 @@ public final class ImageDisplayCommands {
                                         .executes(context -> setFlag(context, ImageDisplayEntity.FLAG_DOUBLE_SIDED,
                                                 "image_display.flag.double_sided")))))
 
-                .then(Commands.literal("openUi")
-                        .then(Commands.argument("entity", EntityArgument.entity())
-                                .then(Commands.argument("enabled", BoolArgumentType.bool())
-                                        .executes(ImageDisplayCommands::setUiOpen))))
-
                 .then(Commands.literal("animate")
                         .then(Commands.argument("entity", EntityArgument.entity())
                                 .then(Commands.argument("enabled", BoolArgumentType.bool())
@@ -258,18 +253,6 @@ public final class ImageDisplayCommands {
         source.sendSuccess(() -> Component.translatable(
                 enabled ? "image_display.message.flag_on" : "image_display.message.flag_off",
                 Component.translatable(flagKey)), true);
-        return 1;
-    }
-
-    private static int setUiOpen(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
-        CommandSourceStack source = Objects.requireNonNull(context.getSource());
-        ImageDisplayEntity entity = getTarget(context);
-        boolean enabled = BoolArgumentType.getBool(context, "enabled");
-        entity.setUiOpen(enabled);
-
-        source.sendSuccess(() -> Component.translatable(
-                enabled ? "image_display.message.flag_on" : "image_display.message.flag_off",
-                Component.translatable("image_display.flag.open_ui")), true);
         return 1;
     }
 

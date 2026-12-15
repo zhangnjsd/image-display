@@ -30,7 +30,6 @@
     "image_display.flag.emissive": "Emissive",
     "image_display.flag.double_sided": "Double-sided",
     "image_display.flag.animated": "Animated",
-    "image_display.flag.open_ui": "Settings on right-click",
 
     "image_display.upload.success": "Imported image \"%s\"",
     "image_display.upload.failed": "Import failed: %s",

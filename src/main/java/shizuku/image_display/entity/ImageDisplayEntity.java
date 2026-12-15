@@ -64,8 +64,6 @@ public class ImageDisplayEntity extends Display {
             SynchedEntityData.defineId(ImageDisplayEntity.class, EntityDataSerializers.BYTE);
     private static final EntityDataAccessor<Float> DATA_FRAME_RATE =
             SynchedEntityData.defineId(ImageDisplayEntity.class, EntityDataSerializers.FLOAT);
-    private static final EntityDataAccessor<Boolean> DATA_OPEN_UI =
-            SynchedEntityData.defineId(ImageDisplayEntity.class, EntityDataSerializers.BOOLEAN);
 
     private @Nullable UUID owner;
 
@@ -86,7 +84,6 @@ public class ImageDisplayEntity extends Display {
         builder.define(DATA_IMAGE_HEIGHT, 1.0F);
         builder.define(DATA_FLAGS, FLAG_DOUBLE_SIDED);
         builder.define(DATA_FRAME_RATE, DEFAULT_FRAME_RATE);
-        builder.define(DATA_OPEN_UI, true);
     }
 
     public String getImageId() {
@@ -119,11 +116,6 @@ public class ImageDisplayEntity extends Display {
 
     public float getFrameRate() {
         return this.entityData.get(DATA_FRAME_RATE);
-    }
-
-    /** Whether a right-click opens the settings screen of this entity. */
-    public boolean isUiOpen() {
-        return this.entityData.get(DATA_OPEN_UI);
     }
 
     /** How the picture turns towards the camera, as the vanilla display entities define it. */
@@ -164,10 +156,6 @@ public class ImageDisplayEntity extends Display {
 
     public void setFrameRate(float frameRate) {
         this.entityData.set(DATA_FRAME_RATE, Mth.clamp(frameRate, MIN_FRAME_RATE, MAX_FRAME_RATE));
-    }
-
-    public void setUiOpen(boolean open) {
-        this.entityData.set(DATA_OPEN_UI, open);
     }
 
     public void setOwner(@Nullable UUID owner) {
@@ -239,11 +227,6 @@ public class ImageDisplayEntity extends Display {
 
     @Override
     public InteractionResult interact(Player player, InteractionHand hand, Vec3 location) {
-        // A picture that does not open its settings lets the click through to whatever is behind it.
-        if (!this.isUiOpen()) {
-            return InteractionResult.PASS;
-        }
-
         if (this.level().isClientSide()) {
             return InteractionResult.SUCCESS;
         }
@@ -270,7 +253,6 @@ public class ImageDisplayEntity extends Display {
         output.putFloat("image_height", this.getImageHeight());
         output.putByte("flags", this.getFlags());
         output.putFloat("frame_rate", this.getFrameRate());
-        output.putBoolean("open_ui", this.isUiOpen());
 
         UUID owner = this.owner;
         if (owner != null) {
@@ -290,7 +272,6 @@ public class ImageDisplayEntity extends Display {
         this.readSize(input);
         this.readFlags(input);
         this.setFrameRate(input.getFloatOr("frame_rate", DEFAULT_FRAME_RATE));
-        this.setUiOpen(input.getBooleanOr("open_ui", true));
         this.owner = input.read("owner", UUIDUtil.CODEC).orElse(null);
     }
 

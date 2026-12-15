@@ -30,7 +30,6 @@
     "image_display.flag.emissive": "自发光",
     "image_display.flag.double_sided": "双面显示",
     "image_display.flag.animated": "播放动画",
-    "image_display.flag.open_ui": "右键打开设置界面",
 
     "image_display.upload.success": "图片「%s」已导入",
     "image_display.upload.failed": "导入失败：%s",
